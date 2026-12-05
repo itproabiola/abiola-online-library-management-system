@@ -1,6 +1,6 @@
-CREATE DATABASE if not exists brice-bookstorebookstore;
+CREATE DATABASE if not exists abiola_library_db;
 
-\c brice-bookstorebookstore
+USE abiola_library_db;
 
 CREATE TABLE if not exists books 
   ( 

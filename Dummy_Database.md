@@ -1,9 +1,9 @@
 ### Copy and Paste the following MYSQL commands to make a dummy database for this Project :
 
 
-create database if not exists brice-bookstorebookstore;
+create database if not exists abiola_library_db;
 
-use brice-bookstorebookstore;
+use abiola_library_db;
 
 create table if not exists books(barcode varchar(100) primary key, name varchar(100), author varchar(100), price int, quantity int);
 

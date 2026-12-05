@@ -1,0 +1,6 @@
+db.driver=com.mysql.cj.jdbc.Driver
+db.host=jdbc:mysql://localhost
+db.port=3306
+db.name=abiola_library_db
+db.username=YOUR_DB_USERNAME
+db.password=YOUR_DB_PASSWORD

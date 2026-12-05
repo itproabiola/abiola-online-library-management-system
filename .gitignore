@@ -1,4 +1,21 @@
+# Build output
 /target/
 /build/
+
+# IDE files
+.project
 .classpath
-.settings
+.settings/
+.idea/
+.vscode/
+
+# Local environment and database credentials
+.env
+.env.*
+!.env.example
+application.properties
+application.properties.backup
+
+# Local backups
+*.backup
+*.bak
