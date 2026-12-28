@@ -1,0 +1,98 @@
+
+pipeline {
+    agent any
+
+    tools {
+        maven "maven3.10.1"
+    }
+
+    stages {
+
+        stage('clone from github') {
+            steps {
+                sh "echo 'Cloning the latest Abiola application version'"
+
+                git branch: 'master',
+                    git branch: 'dec26', url: 'https://github.com/itproabiola/abiola-online-library-management-system.git'
+            }
+        }
+
+        stage('3Test+Build') {
+            steps {
+                sh "echo 'Running JUnit test cases'"
+                sh "echo 'Testing must pass to create artifacts'"
+                sh "mvn clean package"
+            }
+        }
+
+        stage('4SonarQube') {
+            steps {
+                sh "echo 'Running SonarQube code analysis'"
+
+                withSonarQubeEnv('SonarQube') {
+                    sh "mvn sonar:sonar"
+                }
+            }
+        }
+
+        stage('5uploadNexus') {
+            steps {
+                sh "echo 'Uploading artifacts to Abiola Nexus Repository'"
+                sh "mvn deploy"
+            }
+        }
+
+        /*
+        stage('8deploy2prod') {
+            steps {
+                echo 'Tomcat deployment will be configured here'
+                // Add your Tomcat deployment adapter
+                // after confirming the Tomcat URL and credentials.
+            }
+        }
+        */
+    }
+
+    post {
+
+        always {
+            emailext(
+                body: '''Hello,
+
+Please check the build status.
+
+Thanks,
+Abiola''',
+                recipientProviders: [buildUser(), developers()],
+                subject: "Abiola Pipeline - Build Status: ${currentBuild.currentResult}"
+            )
+        }
+
+        success {
+            emailext(
+                body: '''Hello,
+
+Good job! Abiola application build and deployment to Nexus is successful.
+
+Thanks,
+Abiola''',
+                recipientProviders: [buildUser(), developers()],
+                subject: 'Abiola Pipeline - SUCCESS'
+            )
+        }
+
+        failure {
+            emailext(
+                body: '''Hello,
+
+Abiola application build failed.
+Please resolve the reported issues.
+
+Thanks,
+Abiola''',
+                recipientProviders: [buildUser(), developers()],
+                subject: 'Abiola Pipeline - FAILURE'
+            )
+        }
+    }
+}
