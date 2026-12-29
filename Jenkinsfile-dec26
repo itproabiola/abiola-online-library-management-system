@@ -40,6 +40,19 @@ pipeline {
             }
         }
 
+stage('6DeployToTomcat') {
+    steps {
+        sh '''
+            echo "Deploying Abiola application to Tomcat"
+
+            cp target/abiola-online-library-management-system.war \
+            /opt/tomcat/webapps/abiola-online-library-management-system.war
+
+            echo "WAR file copied successfully"
+        '''
+    }
+}
+
         /*
         stage('8deploy2prod') {
             steps {
