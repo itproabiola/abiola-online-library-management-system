@@ -1,0 +1,94 @@
+
+node {
+    def mavenHome = tool name: 'maven3.10.1', type: 'maven'
+
+    try {
+        stage('1 Clone source from GitHub') {
+            sh "echo 'Cloning the latest Abiola application version'"
+
+            git branch: 'dec26',
+                url: 'https://github.com/itproabiola/abiola-online-library-management-system.git'
+        }
+
+        stage('2 Compile, test, and package with Maven') {
+            sh "echo 'Running JUnit test cases'"
+            sh "echo 'Testing must pass to create artifacts'"
+
+            sh "${mavenHome}/bin/mvn clean package"
+
+            archiveArtifacts(
+                artifacts: 'target/abiola-online-library-management-system.war',
+                fingerprint: true
+            )
+        }
+
+        stage('3 SonarQube code-quality analysis') {
+            sh "echo 'Running SonarQube code analysis'"
+
+            withSonarQubeEnv('SONARQUBE-LOCAL') {
+                sh "${mavenHome}/bin/mvn sonar:sonar"
+            }
+        }
+
+        stage('4 Upload successful artifact to Nexus') {
+            sh "echo 'Uploading artifacts to Abiola Nexus Repository'"
+
+            sh "${mavenHome}/bin/mvn deploy"
+        }
+
+        stage('5 Optional deployment to local Tomcat') {
+            def deployToTomcat = env.DEPLOY_TO_TOMCAT
+
+            if (deployToTomcat == null || deployToTomcat.toBoolean()) {
+
+                echo 'Deploying Abiola application to local Tomcat'
+
+                deploy adapters: [
+                    tomcat9(
+                        alternativeDeploymentContext: '',
+                        credentialsId: 'abiola-tomcat-credentials',
+                        path: '',
+                        url: 'http://localhost:8081/'
+                    )
+                ],
+                contextPath: 'abiola-online-library-management-system',
+                war: 'target/abiola-online-library-management-system.war'
+
+            } else {
+                echo 'Tomcat deployment skipped because DEPLOY_TO_TOMCAT is false.'
+            }
+        }
+
+    } catch (Exception e) {
+
+        if (currentBuild.currentResult == 'SUCCESS') {
+            currentBuild.result = 'FAILURE'
+        }
+
+        throw e
+
+    } finally {
+
+        stage('6 Slack Notification (optional)') {
+
+            def sendSlackNotification = env.SEND_SLACK_NOTIFICATION
+
+            if (sendSlackNotification == null || sendSlackNotification.toBoolean()) {
+
+                def buildStatus = currentBuild.currentResult
+
+                def messageColor = buildStatus == 'SUCCESS' ?
+                    'good' : (buildStatus == 'FAILURE' ? 'danger' : 'warning')
+
+                slackSend(
+                    channel: '#jenkins-builds',
+                    color: messageColor,
+                    message: "Abiola pipeline ${buildStatus}: ${env.JOB_NAME} #${env.BUILD_NUMBER} (<${env.BUILD_URL}|Open build>)"
+                )
+
+            } else {
+                echo 'Slack notification skipped because SEND_SLACK_NOTIFICATION is false.'
+            }
+        }
+    }
+}
