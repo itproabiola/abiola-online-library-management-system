@@ -35,7 +35,29 @@ node {
 
             sh "${mavenHome}/bin/mvn deploy"
         }
+stage('Tomcat credential verification') {
 
+    withCredentials([
+        usernamePassword(
+            credentialsId: 'tomcat-deploy-dec30',
+            usernameVariable: 'TOMCAT_USER',
+            passwordVariable: 'TOMCAT_PASS'
+        )
+    ]) {
+
+        sh '''
+            HTTP_CODE=$(curl -sS \
+                -o /dev/null \
+                -w "%{http_code}" \
+                -u "$TOMCAT_USER:$TOMCAT_PASS" \
+                http://localhost:8081/manager/text/list)
+
+            echo "Tomcat authentication HTTP status: $HTTP_CODE"
+
+            test "$HTTP_CODE" = "200"
+        '''
+    }
+}
         stage('5 Optional deployment to local Tomcat') {
             def deployToTomcat = env.DEPLOY_TO_TOMCAT
 
@@ -46,7 +68,7 @@ node {
                 deploy adapters: [
                     tomcat9(
                         alternativeDeploymentContext: '',
-                        credentialsId: 'abiola-tomcat-credentials',
+                        credentialsId: 'tomcat-deploy-dec30',
                         path: '',
                         url: 'http://localhost:8081/'
                     )
